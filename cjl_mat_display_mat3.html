@@ -47,6 +47,8 @@ body.supermatch .team-scores,body.supermatch .divider{display:none;}
 .stall-badge.done{background:#e24b4a;color:#fff;box-shadow:0 0 30px rgba(226,75,74,.6);}
 .ctrl-note{display:none;text-align:center;font-family:'Barlow',sans-serif;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:#f5a623;}
 .ctrl-note.on{display:block;}
+html,body{cursor:none;}
+.fs-hint{position:fixed;right:18px;top:12px;font-family:'Barlow',sans-serif;font-size:13px;letter-spacing:2px;color:#ffffff70;display:none;z-index:50;}
 </style>
 </head>
 <body>
@@ -429,6 +431,22 @@ function cjlPickName(full, short, fontCss, boxWidth, letterSpacing) {
   setInterval(function() {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'ping' }));
   }, 25000);
+</script>
+<script>
+/* Full screen + keep the TV awake (same as the athlete TVs): click the page or
+   press OK/Enter/Space once after opening it. */
+(function () {
+  var wake = null;
+  function keepAwake() { try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {}); } catch (e) {} }
+  function goFull() { var d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(function () {}); keepAwake(); }
+  document.addEventListener('visibilitychange', keepAwake); keepAwake();
+  addEventListener('click', goFull);
+  addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'f' || e.key === 'F') goFull(); });
+  var h = document.createElement('div'); h.className = 'fs-hint'; h.textContent = 'Click or press OK for full screen';
+  document.body.appendChild(h);
+  if (!document.fullscreenElement) { h.style.display = 'block'; setTimeout(function () { h.style.display = 'none'; }, 8000); }
+  document.addEventListener('fullscreenchange', function () { if (document.fullscreenElement) h.style.display = 'none'; });
+})();
 </script>
 </body>
 </html>

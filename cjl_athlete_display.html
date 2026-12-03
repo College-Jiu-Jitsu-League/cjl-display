@@ -57,21 +57,21 @@ html,body{width:100%;height:100%;background:#05070c;overflow:hidden;cursor:none;
 .stall b{font-size:170px;line-height:1;min-width:150px;text-align:center;}
 .stall.on{display:flex;}.stall.done{background:#e24b4a;color:#fff;}
 
-/* sponsor sweep: slides in, shows the logos gliding across, slides away */
-.sweep{position:absolute;left:0;right:0;top:240px;height:620px;display:none;overflow:hidden;}
+/* sponsor banner: a white band slides in across the whole screen, shows each
+   sponsor centred one at a time (always fits inside the band), then slides away */
+.sweep{position:fixed;left:0;right:0;top:20vh;height:60vh;display:none;overflow:hidden;z-index:20;}
 .sweep.on{display:block;}
-.sweep .band{position:absolute;inset:0;background:linear-gradient(180deg,#f7f8fb,#e6e9f1);box-shadow:0 30px 90px rgba(0,0,0,.6);transform:translateX(100%);}
-.sweep.on .band{animation:bandIn var(--dur) cubic-bezier(.7,0,.3,1) forwards;}
-@keyframes bandIn{0%{transform:translateX(100%)}9%{transform:translateX(0)}91%{transform:translateX(0)}100%{transform:translateX(-100%)}}
-.sweep .label{position:absolute;left:0;right:0;top:60px;text-align:center;font-family:'Barlow',sans-serif;font-weight:700;font-size:30px;letter-spacing:10px;color:#3d5af1;text-transform:uppercase;}
-.sweep .rail{position:absolute;top:150px;height:380px;display:flex;align-items:center;gap:140px;padding:0 140px;white-space:nowrap;transform:translateX(1920px);}
-.sweep.on .rail{animation:rail var(--dur) linear forwards;}
-@keyframes rail{0%,8%{transform:translateX(1920px)}92%,100%{transform:translateX(var(--to))}}
-.sweep .item{flex:none;height:380px;display:flex;align-items:center;gap:30px;}
-.sweep .item img{max-height:300px;max-width:700px;object-fit:contain;}
-.sweep .item img.cjl{filter:invert(1) brightness(.35);height:380px;max-height:380px;}
-.sweep .item .txt{font-weight:900;font-size:90px;letter-spacing:3px;color:#11131a;text-transform:uppercase;}
-.sweep .item .sub{font-family:'Barlow',sans-serif;font-weight:600;font-size:40px;letter-spacing:4px;color:#4a5068;text-transform:uppercase;}
+.sweep .band{position:absolute;inset:0;background:linear-gradient(180deg,#f7f8fb,#e6e9f1);box-shadow:0 2vh 6vh rgba(0,0,0,.6);transform:translateX(100%);transition:transform .7s cubic-bezier(.7,0,.3,1);}
+.sweep .band.in{transform:translateX(0);}
+.sweep .band.out{transform:translateX(-100%);}
+.sweep .label{position:absolute;left:0;right:0;top:5vh;text-align:center;font-family:'Barlow',sans-serif;font-weight:700;font-size:2.8vh;letter-spacing:.9vh;color:#3d5af1;text-transform:uppercase;}
+.sweep .item{position:absolute;left:6vw;right:6vw;top:11vh;bottom:5vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center;opacity:0;transform:translateX(8vw);transition:opacity .45s ease,transform .45s ease;}
+.sweep .item.show{opacity:1;transform:translateX(0);}
+.sweep .item.gone{opacity:0;transform:translateX(-8vw);}
+.sweep .item img{max-height:34vh;max-width:70vw;object-fit:contain;}
+.sweep .item img.cjl{filter:invert(1) brightness(.35);height:34vh;}
+.sweep .item .txt{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:9vh;line-height:1.05;letter-spacing:.3vh;color:#11131a;text-transform:uppercase;max-width:86vw;overflow-wrap:anywhere;}
+.sweep .item .sub{font-family:'Barlow',sans-serif;font-weight:600;font-size:3.6vh;letter-spacing:.4vh;color:#4a5068;text-transform:uppercase;}
 .hint{position:absolute;right:40px;top:40px;font-family:'Barlow',sans-serif;font-size:20px;color:#ffffff80;letter-spacing:2px;display:none;}
 </style>
 </head>
@@ -93,9 +93,9 @@ html,body{width:100%;height:100%;background:#05070c;overflow:hidden;cursor:none;
   <div class="waiting"><img class="cjl-logo" alt="CJL"><div id="waitText">Waiting for the next match</div></div>
   <div class="foot"><img class="cjl-logo" alt=""><span>Collegiate Jiu-Jitsu League</span><div class="conn" id="conn"></div></div>
   <div class="stall" id="stall"><span id="stallWord">STALL COUNT</span><b id="stallNum">10</b></div>
-  <div class="sweep" id="sweep"><div class="band"><div class="label" id="sweepLabel">Thank you to our sponsors</div><div class="rail" id="rail"></div></div></div>
   <div class="hint" id="hint">Click or press OK for full screen</div>
 </div>
+<div class="sweep" id="sweep"><div class="band" id="band"><div class="label" id="sweepLabel">Thank you to our sponsors</div><div id="rail"></div></div></div>
 <script>
 var __cjlFitMemo = {};
 function cjlMeasure(text, el) {
@@ -252,7 +252,7 @@ function apply(d) {
   cur.school = d['school' + n] && d['school' + n] !== '—' && !/^Team [12]$/.test(d['school' + n]) ? String(d['school' + n]) : '';
   cur.short = d['short' + n] || '';
   cur.color = d['color' + n] || '';
-  if (d['logo' + n] !== undefined) cur.logo = d['logo' + n] || '';
+  cur.logo = d['logo' + n] || teamLogo(cur.school);
   if (d.mode) cur.mode = d.mode;
   if (d.matchNum) cur.matchNum = parseInt(d.matchNum, 10) || 1;
   cur.running = d.timerRunning === true || d.timerRunning === 'true';
@@ -296,6 +296,19 @@ setInterval(function () {
 // Listed on the Sheet's Sponsors tab (name + logo link). Until there are any,
 // the banner thanks supporters and points to the donate page.
 var sponsors = [];
+// School logos straight from the Sheet's team list, in case the control panel
+// was opened before the logos were added.
+var logoMap = {};
+function normName(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function teamLogo(school) { return logoMap[normName(school)] || ''; }
+function loadLogos() {
+  fetch(SHEET_URL + '?action=getTeams', { redirect: 'follow' }).then(function (r) { return r.text(); }).then(function (t) {
+    var d = JSON.parse(t); if (!Array.isArray(d)) return;
+    d.forEach(function (x) { if (x && x.name && x.logo) logoMap[normName(x.name)] = x.logo; });
+    if (cur.school && !cur.logo) { cur.logo = teamLogo(cur.school); render(); }
+  }).catch(function () {});
+}
+loadLogos(); setInterval(loadLogos, 5 * 60 * 1000);
 function loadSponsors() {
   fetch(SHEET_URL + '?action=getSponsors', { redirect: 'follow' }).then(function (r) { return r.text(); }).then(function (t) {
     var d = JSON.parse(t); if (Array.isArray(d)) sponsors = d.filter(function (x) { return x && (x.logo || x.name); });
@@ -307,20 +320,23 @@ function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function 
 function playSweep() {
   if (sweeping) return;
   sweeping = true; lastSweepAt = Date.now();
-  var sw = document.getElementById('sweep'), rail = document.getElementById('rail');
+  var sw = document.getElementById('sweep'), band = document.getElementById('band'), rail = document.getElementById('rail');
   var items = sponsors.length ? sponsors.map(function (s) {
-    return '<div class="item">' + (s.logo ? '<img src="' + esc(s.logo) + '" alt="' + esc(s.name) + '">' : '<div class="txt">' + esc(s.name) + '</div>') + '</div>';
-  }) : ['<div class="item"><img class="cjl" src="' + CJL_LOGO + '" alt="CJL"></div>',
-        '<div class="item"><div><div class="txt">Support college jiu-jitsu</div><div class="sub">cjlofficial.org/donate</div></div></div>',
-        '<div class="item"><div><div class="txt">Your logo here</div><div class="sub">Become a CJL sponsor</div></div></div>'];
+    return s.logo ? '<img src="' + esc(s.logo) + '" alt="' + esc(s.name) + '">' + (s.name ? '<div class="sub">' + esc(s.name) + '</div>' : '') : '<div class="txt">' + esc(s.name) + '</div>';
+  }) : ['<img class="cjl" src="' + CJL_LOGO + '" alt="CJL">',
+        '<div class="txt">Support college jiu-jitsu</div><div class="sub">cjlofficial.org/donate</div>'];
   document.getElementById('sweepLabel').textContent = sponsors.length ? 'Thank you to our sponsors' : 'Collegiate Jiu-Jitsu League';
-  rail.innerHTML = items.join('');
-  // measure, then glide the whole row across once
-  sw.classList.remove('on'); void sw.offsetWidth;
-  var w = rail.scrollWidth, dur = Math.max(7, Math.min(16, (w + 1920) / 420));
-  sw.style.setProperty('--dur', dur + 's'); rail.style.setProperty('--to', (-w) + 'px');
-  sw.classList.add('on');
-  setTimeout(function () { sw.classList.remove('on'); sweeping = false; }, dur * 1000 + 200);
+  rail.innerHTML = items.map(function (h) { return '<div class="item">' + h + '</div>'; }).join('');
+  var els = rail.children, HOLD = 2800, STEP = 450, t = 800;
+  band.className = 'band'; sw.classList.add('on'); void band.offsetWidth;
+  band.classList.add('in');
+  for (var i = 0; i < els.length; i++) (function (el, at) {
+    setTimeout(function () { el.classList.add('show'); }, at);
+    setTimeout(function () { el.classList.remove('show'); el.classList.add('gone'); }, at + HOLD);
+  })(els[i], t + i * (HOLD + STEP));
+  var end = t + els.length * (HOLD + STEP);
+  setTimeout(function () { band.classList.remove('in'); band.classList.add('out'); }, end);
+  setTimeout(function () { sw.classList.remove('on'); band.className = 'band'; sweeping = false; }, end + 800);
 }
 // automatic banner every few minutes, only while the match clock is stopped
 setInterval(function () { if (autoEvery > 0 && !cur.running && Date.now() - lastSweepAt > autoEvery * 60000) playSweep(); }, 5000);
