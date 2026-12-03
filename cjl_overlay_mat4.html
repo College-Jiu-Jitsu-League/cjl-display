@@ -185,6 +185,11 @@
   body.supermatch #team2_name,
   body.supermatch #team1_score,
   body.supermatch #team2_score { display:none; }
+  .stall-badge { position:absolute; display:none; top:862px; height:38px; padding:0 14px; border-radius:19px; align-items:center; gap:8px;
+    background:#f5c518; color:#1a1400; font-family:'Barlow Condensed',sans-serif; font-weight:900; font-size:22px; letter-spacing:2px; box-shadow:0 0 18px rgba(245,197,24,.6); }
+  .stall-badge.on { display:flex; } .stall-badge b { font-size:30px; min-width:20px; text-align:center; }
+  .stall-badge.done { background:#e24b4a; color:#fff; box-shadow:0 0 18px rgba(226,75,74,.7); }
+  #stall_1 { left:485px; } #stall_2 { right:485px; }
 </style>
 </head>
 <body class="" style="transform: scale(0.85); transform-origin: left top;">
@@ -201,6 +206,8 @@
   <div class="el" id="team2_score">0</div>
   <div class="el" id="pts_red">0</div>
   <div class="el" id="pts_blue">0</div>
+  <div class="stall-badge" id="stall_1">STALL <b>10</b></div>
+  <div class="stall-badge" id="stall_2">STALL <b>10</b></div>
   <div class="el" id="name1">J. Smith</div>
   <div class="el" id="school1">Harvard</div>
   <div class="el" id="name2">J. Smith</div>
@@ -315,6 +322,41 @@ function cjlFullText(el, full, short) {
 function cjlTeamText(el, full, short) {
   cjlFitEl(el, short ? short : full, { minRatio: 0.8 });
 }
+/* Red/blue anklets: the control panel can swap which athlete wears red. Displays
+   always show the red athlete on the red (left) side, so a swapped match is
+   mirrored here: athlete, team, colour and scores move together. */
+function cjlView(d) {
+  if (!d) return d;
+  var v = d;
+  if (d.swap === true || d.swap === 'true') {
+    v = {}; for (var k in d) v[k] = d[k];
+    ['name', 'school', 'short', 'color', 'logo', 'pts', 'teamPts', 'stalling', 'penalties'].forEach(function (f) {
+      var a = d[f + '1'], b = d[f + '2'];
+      if (a !== undefined || b !== undefined) { v[f + '1'] = b; v[f + '2'] = a; }
+    });
+    if (d.stallSide) v.stallSide = d.stallSide == 1 ? 2 : 1;
+  }
+  cjlStallUpdate(v);
+  return v;
+}
+/* 10-second stall count (a visual aid for the referee). side 1 = red, 2 = blue. */
+var __cjlStall = { side: 0, endsAt: 0 };
+function cjlStallUpdate(v) {
+  if (!v || v.stallSide === undefined) return;
+  var side = parseInt(v.stallSide, 10) || 0, ms = Number(v.stallMs);
+  if (!side || !isFinite(ms)) { __cjlStall.side = 0; return; }
+  var ends = Date.now() + ms;
+  if (__cjlStall.side !== side || Math.abs(ends - __cjlStall.endsAt) > 400) { __cjlStall.side = side; __cjlStall.endsAt = ends; }
+}
+setInterval(function () {
+  var left = __cjlStall.side ? __cjlStall.endsAt - Date.now() : null;
+  [1, 2].forEach(function (i) {
+    var el = document.getElementById('stall_' + i); if (!el) return;
+    var on = left !== null && __cjlStall.side === i && left > -3000;
+    el.classList.toggle('on', on);
+    if (on) { var n = Math.max(0, Math.ceil(left / 1000)); var b = el.querySelector('b'); if (b) b.textContent = n; el.classList.toggle('done', n <= 0); }
+  });
+}, 100);
 function cjlTextWidth(text, cs) {
   var c = window.__cjlCanvas || (window.__cjlCanvas = document.createElement('canvas'));
   var ctx = c.getContext('2d');
@@ -371,7 +413,7 @@ function cjlPickName(full, short, fontCss, boxWidth, letterSpacing) {
         
       };
       ws.onmessage = function(e) {
-        try { var d = JSON.parse(e.data); if (d.type === 'state') applyState(d); } catch(err) {}
+        try { var d = JSON.parse(e.data); if (d.type === 'state') applyState(d); else if (d.type === 'sync_state' && d.state) applyState(d.state); } catch(err) {}
       };
       ws.onclose = function() {
         wsConnected = false;
@@ -412,6 +454,7 @@ function cjlPickName(full, short, fontCss, boxWidth, letterSpacing) {
   var clock = cjlMakeClock();
   setInterval(function () { var t = clock.secs(); if (t !== state.timerSeconds) { state.timerSeconds = t; renderTimer(); } }, 200);
   function applyState(data, fromSheet) {
+    data = cjlView(data);
     if (data.name1 !== undefined) state.name1 = data.name1;
     if (data.name2 !== undefined) state.name2 = data.name2;
     if (data.school1 !== undefined) { state.school1 = data.school1; state.short1 = data.short1 || ''; }

@@ -92,6 +92,16 @@ select:focus{outline:none;border-color:var(--accent);}
 .divider{height:1px;background:var(--border);margin:10px 0;}
 .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
 .tag-green{background:#1a3a2a;color:#4caf50;}
+.swap-row{display:flex;gap:8px;align-items:center;justify-content:center;margin:6px 0 2px;}
+.anklet{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:10px;}
+.anklet.red{background:#5a1a1a;color:#ff9999;}.anklet.blue{background:#1a2f55;color:#99ccff;}
+.stall-count{display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:#3a2f0d;border:1px solid #8a6d1a;align-items:center;gap:10px;}
+.stall-count.show{display:flex;}
+.stall-count .num{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:900;min-width:44px;text-align:center;color:#ffe599;}
+.stall-count .num.done{color:#ff6b6b;}
+.stall-count .lbl{flex:1;font-size:12px;color:#ffe599;letter-spacing:1px;text-transform:uppercase;}
+.recover-bar{display:none;margin-bottom:12px;padding:10px 14px;border-radius:8px;background:#13321f;border:1px solid #27ae60;color:#bff0cf;font-size:13px;align-items:center;gap:10px;flex-wrap:wrap;}
+.recover-bar.show{display:flex;}
 kbd{background:var(--surface2);padding:1px 5px;border-radius:3px;color:#fff;font-family:monospace;font-size:11px;}
 </style>
 </head>
@@ -135,6 +145,7 @@ kbd{background:var(--surface2);padding:1px 5px;border-radius:3px;color:#fff;font
     <span class="status-dot" id="relayDot" style="margin-left:10px;"></span>
     <span class="status-text" id="relayText">Relay: connecting...</span>
     <button class="btn btn-grey" id="reloadBracketBtn" onclick="reloadBracket()" style="margin-left:10px;font-size:11px;padding:4px 10px;" title="Refresh bracket from Sheet — use after another mat submits a bout">🔄 Refresh Bracket</button>
+    <button class="btn btn-grey" id="sponsorBtn" onclick="showSponsors()" style="margin-left:6px;font-size:11px;padding:4px 10px;" title="Plays the sponsor banner across this mat's athlete TVs now">📣 Sponsors</button>
     <button class="btn btn-grey" id="clearHistoryBtn" onclick="clearPublicHistory()" style="margin-left:6px;font-size:11px;padding:4px 10px;" title="Wipes the public status page's Match History tab for everyone. Use once the tournament is fully done.">🗑️ Clear Public History</button>
   </div>
   <div class="mode-tabs">
@@ -143,6 +154,8 @@ kbd{background:var(--surface2);padding:1px 5px;border-radius:3px;color:#fff;font
     <div class="mode-tab" onclick="setMode('supermatch')" id="tab-supermatch">Supermatch</div>
   </div>
 </div>
+
+<div class="recover-bar" id="recoverBar"><span id="recoverText"></span><span style="flex:1"></span><button class="btn btn-grey btn-sm" onclick="dismissRecover()">OK</button><button class="btn btn-orange btn-sm" onclick="discardRecovered()">Start fresh instead</button></div>
 
 <div class="grid">
   <div class="card grid-full">
@@ -186,52 +199,59 @@ kbd{background:var(--surface2);padding:1px 5px;border-radius:3px;color:#fff;font
         <div class="athlete-school" id="dispSchool2">—</div>
       </div>
     </div>
+    <div class="swap-row"><span class="anklet red" id="ankletL">🔴 Red anklet</span><button class="btn btn-grey btn-sm" id="swapBtn" onclick="toggleSwap()" title="Switch which athlete wears the red and blue anklet. Points, results and team scores stay with the right athlete.">⇄ Swap red / blue</button><span class="anklet blue" id="ankletR">Blue anklet 🔵</span></div>
     <div class="divider"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <div>
-        <div class="sp-row"><span class="sp-label">Stalling</span><div class="dot-row" id="stallDots1"><div class="stall-dot" onclick="addStalling(1)"></div><div class="stall-dot" onclick="addStalling(1)"></div><div class="stall-dot" onclick="addStalling(1)"></div><div class="stall-dot" onclick="addStalling(1)"></div></div></div>
-        <div class="sp-row"><span class="sp-label">Penalty</span><div style="display:flex;flex-direction:column;gap:4px;"><div class="dot-row" id="penDots1"><div class="stall-dot" onclick="addPenaltyStrike(1,false)"></div><div class="stall-dot" onclick="addPenaltyStrike(1,false)"></div><div class="stall-dot" onclick="addPenaltyStrike(1,false)"></div><div class="stall-dot" onclick="addPenaltyStrike(1,false)"></div></div><button class="btn btn-red btn-sm" onclick="addPenaltyStrike(1,false)">+Penalty</button></div></div>
+        <div class="sp-row"><span class="sp-label">Stalling</span><div class="dot-row" id="stallDots1"><div class="stall-dot" onclick="addStalling(SA(1))"></div><div class="stall-dot" onclick="addStalling(SA(1))"></div><div class="stall-dot" onclick="addStalling(SA(1))"></div><div class="stall-dot" onclick="addStalling(SA(1))"></div></div></div>
+        <div class="sp-row"><span class="sp-label">Penalty</span><div style="display:flex;flex-direction:column;gap:4px;"><div class="dot-row" id="penDots1"><div class="stall-dot" onclick="addPenaltyStrike(SA(1),false)"></div><div class="stall-dot" onclick="addPenaltyStrike(SA(1),false)"></div><div class="stall-dot" onclick="addPenaltyStrike(SA(1),false)"></div><div class="stall-dot" onclick="addPenaltyStrike(SA(1),false)"></div></div><button class="btn btn-red btn-sm" onclick="addPenaltyStrike(SA(1),false)">+Penalty</button></div></div>
       </div>
       <div>
-        <div class="sp-row" style="justify-content:flex-end;"><div class="dot-row" id="stallDots2"><div class="stall-dot" onclick="addStalling(2)"></div><div class="stall-dot" onclick="addStalling(2)"></div><div class="stall-dot" onclick="addStalling(2)"></div><div class="stall-dot" onclick="addStalling(2)"></div></div><span class="sp-label" style="text-align:right;">Stalling</span></div>
-        <div class="sp-row" style="justify-content:flex-end;"><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;"><div class="dot-row" id="penDots2"><div class="stall-dot" onclick="addPenaltyStrike(2,false)"></div><div class="stall-dot" onclick="addPenaltyStrike(2,false)"></div><div class="stall-dot" onclick="addPenaltyStrike(2,false)"></div><div class="stall-dot" onclick="addPenaltyStrike(2,false)"></div></div><button class="btn btn-red btn-sm" onclick="addPenaltyStrike(2,false)">+Penalty</button></div><span class="sp-label" style="text-align:right;">Penalty</span></div>
+        <div class="sp-row" style="justify-content:flex-end;"><div class="dot-row" id="stallDots2"><div class="stall-dot" onclick="addStalling(SA(2))"></div><div class="stall-dot" onclick="addStalling(SA(2))"></div><div class="stall-dot" onclick="addStalling(SA(2))"></div><div class="stall-dot" onclick="addStalling(SA(2))"></div></div><span class="sp-label" style="text-align:right;">Stalling</span></div>
+        <div class="sp-row" style="justify-content:flex-end;"><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;"><div class="dot-row" id="penDots2"><div class="stall-dot" onclick="addPenaltyStrike(SA(2),false)"></div><div class="stall-dot" onclick="addPenaltyStrike(SA(2),false)"></div><div class="stall-dot" onclick="addPenaltyStrike(SA(2),false)"></div><div class="stall-dot" onclick="addPenaltyStrike(SA(2),false)"></div></div><button class="btn btn-red btn-sm" onclick="addPenaltyStrike(SA(2),false)">+Penalty</button></div><span class="sp-label" style="text-align:right;">Penalty</span></div>
       </div>
     </div>
+    <div class="divider"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button class="btn btn-sm" style="background:#5a4a1a;color:#ffe599;" onclick="startStallCount(1)" title="Shows a 10-second count on the matside screens so the referee can see when 10 seconds have passed. The referee still makes the call.">⏱ 10s stall count — Red</button>
+      <button class="btn btn-sm" style="background:#5a4a1a;color:#ffe599;" onclick="startStallCount(2)" title="Shows a 10-second count on the matside screens so the referee can see when 10 seconds have passed. The referee still makes the call.">⏱ 10s stall count — Blue</button>
+    </div>
+    <div class="stall-count" id="stallCount"><span class="num" id="stallNum">10</span><span class="lbl" id="stallLbl">Stall count</span><button class="btn btn-grey btn-sm" onclick="cancelStallCount(true)">✋ Action — clear</button></div>
   </div>
 
   <div class="card">
     <div class="card-title">🔢 Scoring</div>
     <div class="points-section">
-      <div class="points-label" style="color:#ff9999;">Athlete 1 (Red)</div>
+      <div class="points-label" style="color:#ff9999;"><span id="scoreLblRed">🔴 Red</span></div>
       <div class="points-grid">
-        <button class="point-btn red-btn" onclick="addPoints(1,2,'Takedown')"><span class="pts">+2</span>Takedown</button>
-        <button class="point-btn red-btn" onclick="addPoints(1,2,'Sweep')"><span class="pts">+2</span>Sweep</button>
-        <button class="point-btn red-btn" onclick="addPoints(1,3,'Guard Pass')"><span class="pts">+3</span>Guard Pass</button>
-        <button class="point-btn red-btn" onclick="addPoints(1,2,'Knee/Belly')"><span class="pts">+2</span>Knee/Belly</button>
-        <button class="point-btn red-btn" onclick="addPoints(1,4,'Full Mount')"><span class="pts">+4</span>Full Mount</button>
-        <button class="point-btn red-btn" onclick="addPoints(1,4,'Back Mount')"><span class="pts">+4</span>Back Mount</button>
-        <button class="point-btn red-btn" onclick="addPoints(1,1,'Opp. Pulled Guard')" title="Blue pulled guard → Red +1"><span class="pts">+1</span>Blue Pulled Guard</button>
-        <button class="point-btn red-btn" onclick="addPoints(1,1,'Opp. Out of Bounds')" title="Blue stepped out → Red +1"><span class="pts">+1</span>Blue Out of Bounds</button>
-        <button class="point-btn red-btn" onclick="addOOBEvasion(1)" style="background:#5a1a1a;color:#ffb3b3;"><span class="pts">+2</span>OOB Evasion (Blue evaded)</button>
-        <button class="point-btn red-btn" onclick="addPenaltyStrike(1,true)" style="grid-column:span 2;background:#5a1a5a;color:#ffaaff;"><span class="pts">+1</span>Penalty +Pt (Blue fouled → Red +1)</button>
-        <button class="point-btn red-btn" onclick="addStalling(1)" style="grid-column:span 2;background:#5a4a1a;color:#ffe599;"><span class="pts">⚠</span>Stalling on Red (2nd/3rd → Blue +1)</button>
+        <button class="point-btn red-btn" onclick="addPoints(SA(1),2,'Takedown')"><span class="pts">+2</span>Takedown</button>
+        <button class="point-btn red-btn" onclick="addPoints(SA(1),2,'Sweep')"><span class="pts">+2</span>Sweep</button>
+        <button class="point-btn red-btn" onclick="addPoints(SA(1),3,'Guard Pass')"><span class="pts">+3</span>Guard Pass</button>
+        <button class="point-btn red-btn" onclick="addPoints(SA(1),2,'Knee/Belly')"><span class="pts">+2</span>Knee/Belly</button>
+        <button class="point-btn red-btn" onclick="addPoints(SA(1),4,'Full Mount')"><span class="pts">+4</span>Full Mount</button>
+        <button class="point-btn red-btn" onclick="addPoints(SA(1),4,'Back Mount')"><span class="pts">+4</span>Back Mount</button>
+        <button class="point-btn red-btn" onclick="addPoints(SA(1),1,'Opp. Pulled Guard')" title="Blue pulled guard → Red +1"><span class="pts">+1</span>Blue Pulled Guard</button>
+        <button class="point-btn red-btn" onclick="addPoints(SA(1),1,'Opp. Out of Bounds')" title="Blue stepped out → Red +1"><span class="pts">+1</span>Blue Out of Bounds</button>
+        <button class="point-btn red-btn" onclick="addOOBEvasion(SA(1))" style="background:#5a1a1a;color:#ffb3b3;"><span class="pts">+2</span>OOB Evasion (Blue evaded)</button>
+        <button class="point-btn red-btn" onclick="addPenaltyStrike(SA(1),true)" style="grid-column:span 2;background:#5a1a5a;color:#ffaaff;"><span class="pts">+1</span>Penalty +Pt (Blue fouled → Red +1)</button>
+        <button class="point-btn red-btn" onclick="addStalling(SA(1))" style="grid-column:span 2;background:#5a4a1a;color:#ffe599;"><span class="pts">⚠</span>Stalling on Red (2nd/3rd → Blue +1)</button>
       </div>
     </div>
     <div class="divider"></div>
     <div class="points-section">
-      <div class="points-label" style="color:#99ccff;">Athlete 2 (Blue)</div>
+      <div class="points-label" style="color:#99ccff;"><span id="scoreLblBlue">🔵 Blue</span></div>
       <div class="points-grid">
-        <button class="point-btn blue-btn" onclick="addPoints(2,2,'Takedown')"><span class="pts">+2</span>Takedown</button>
-        <button class="point-btn blue-btn" onclick="addPoints(2,2,'Sweep')"><span class="pts">+2</span>Sweep</button>
-        <button class="point-btn blue-btn" onclick="addPoints(2,3,'Guard Pass')"><span class="pts">+3</span>Guard Pass</button>
-        <button class="point-btn blue-btn" onclick="addPoints(2,2,'Knee/Belly')"><span class="pts">+2</span>Knee/Belly</button>
-        <button class="point-btn blue-btn" onclick="addPoints(2,4,'Full Mount')"><span class="pts">+4</span>Full Mount</button>
-        <button class="point-btn blue-btn" onclick="addPoints(2,4,'Back Mount')"><span class="pts">+4</span>Back Mount</button>
-        <button class="point-btn blue-btn" onclick="addPoints(2,1,'Opp. Pulled Guard')" title="Red pulled guard → Blue +1"><span class="pts">+1</span>Red Pulled Guard</button>
-        <button class="point-btn blue-btn" onclick="addPoints(2,1,'Opp. Out of Bounds')" title="Red stepped out → Blue +1"><span class="pts">+1</span>Red Out of Bounds</button>
-        <button class="point-btn blue-btn" onclick="addOOBEvasion(2)" style="background:#5a1a1a;color:#ffb3b3;"><span class="pts">+2</span>OOB Evasion (Red evaded)</button>
-        <button class="point-btn blue-btn" onclick="addPenaltyStrike(2,true)" style="grid-column:span 2;background:#5a1a5a;color:#ffaaff;"><span class="pts">+1</span>Penalty +Pt (Red fouled → Blue +1)</button>
-        <button class="point-btn blue-btn" onclick="addStalling(2)" style="grid-column:span 2;background:#5a4a1a;color:#ffe599;"><span class="pts">⚠</span>Stalling on Blue (2nd/3rd → Red +1)</button>
+        <button class="point-btn blue-btn" onclick="addPoints(SA(2),2,'Takedown')"><span class="pts">+2</span>Takedown</button>
+        <button class="point-btn blue-btn" onclick="addPoints(SA(2),2,'Sweep')"><span class="pts">+2</span>Sweep</button>
+        <button class="point-btn blue-btn" onclick="addPoints(SA(2),3,'Guard Pass')"><span class="pts">+3</span>Guard Pass</button>
+        <button class="point-btn blue-btn" onclick="addPoints(SA(2),2,'Knee/Belly')"><span class="pts">+2</span>Knee/Belly</button>
+        <button class="point-btn blue-btn" onclick="addPoints(SA(2),4,'Full Mount')"><span class="pts">+4</span>Full Mount</button>
+        <button class="point-btn blue-btn" onclick="addPoints(SA(2),4,'Back Mount')"><span class="pts">+4</span>Back Mount</button>
+        <button class="point-btn blue-btn" onclick="addPoints(SA(2),1,'Opp. Pulled Guard')" title="Red pulled guard → Blue +1"><span class="pts">+1</span>Red Pulled Guard</button>
+        <button class="point-btn blue-btn" onclick="addPoints(SA(2),1,'Opp. Out of Bounds')" title="Red stepped out → Blue +1"><span class="pts">+1</span>Red Out of Bounds</button>
+        <button class="point-btn blue-btn" onclick="addOOBEvasion(SA(2))" style="background:#5a1a1a;color:#ffb3b3;"><span class="pts">+2</span>OOB Evasion (Red evaded)</button>
+        <button class="point-btn blue-btn" onclick="addPenaltyStrike(SA(2),true)" style="grid-column:span 2;background:#5a1a5a;color:#ffaaff;"><span class="pts">+1</span>Penalty +Pt (Red fouled → Blue +1)</button>
+        <button class="point-btn blue-btn" onclick="addStalling(SA(2))" style="grid-column:span 2;background:#5a4a1a;color:#ffe599;"><span class="pts">⚠</span>Stalling on Blue (2nd/3rd → Red +1)</button>
       </div>
     </div>
     <div class="divider"></div>
@@ -262,20 +282,20 @@ kbd{background:var(--surface2);padding:1px 5px;border-radius:3px;color:#fff;font
     <div class="divider"></div>
     <div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;letter-spacing:1px;text-transform:uppercase;">End Current Match — Select Result</div>
     <div class="result-grid">
-      <button class="result-btn" onclick="selectResult('submission',1)" id="res-sub1">🔴 Sub Win (Red)</button>
-      <button class="result-btn" onclick="selectResult('submission',2)" id="res-sub2">🔵 Sub Win (Blue)</button>
-      <button class="result-btn" onclick="selectResult('tech',1)" id="res-tech1">🔴 Tech (Red)</button>
-      <button class="result-btn" onclick="selectResult('tech',2)" id="res-tech2">🔵 Tech (Blue)</button>
-      <button class="result-btn" onclick="selectResult('decision',1)" id="res-dec1">🔴 Decision (Red)</button>
-      <button class="result-btn" onclick="selectResult('decision',2)" id="res-dec2">🔵 Decision (Blue)</button>
-      <button class="result-btn" onclick="selectResult('referee',1)" id="res-ref1">🔴 Ref Dec (Red)</button>
-      <button class="result-btn" onclick="selectResult('referee',2)" id="res-ref2">🔵 Ref Dec (Blue)</button>
-      <button class="result-btn" onclick="selectResult('dq',1)" id="res-dq1">🔴 DQ Win (Red)</button>
-      <button class="result-btn" onclick="selectResult('dq',2)" id="res-dq2">🔵 DQ Win (Blue)</button>
-      <button class="result-btn" onclick="selectResult('forfeit',1)" id="res-for1">🔴 Forfeit (Red)</button>
-      <button class="result-btn" onclick="selectResult('forfeit',2)" id="res-for2">🔵 Forfeit (Blue)</button>
-      <button class="result-btn" onclick="selectResult('stoppage',1)" id="res-stp1">🔴 Stoppage (Red)</button>
-      <button class="result-btn" onclick="selectResult('stoppage',2)" id="res-stp2">🔵 Stoppage (Blue)</button>
+      <button class="result-btn" onclick="selectResult('submission',SA(1))" id="res-sub1">🔴 Sub Win (Red)</button>
+      <button class="result-btn" onclick="selectResult('submission',SA(2))" id="res-sub2">🔵 Sub Win (Blue)</button>
+      <button class="result-btn" onclick="selectResult('tech',SA(1))" id="res-tech1">🔴 Tech (Red)</button>
+      <button class="result-btn" onclick="selectResult('tech',SA(2))" id="res-tech2">🔵 Tech (Blue)</button>
+      <button class="result-btn" onclick="selectResult('decision',SA(1))" id="res-dec1">🔴 Decision (Red)</button>
+      <button class="result-btn" onclick="selectResult('decision',SA(2))" id="res-dec2">🔵 Decision (Blue)</button>
+      <button class="result-btn" onclick="selectResult('referee',SA(1))" id="res-ref1">🔴 Ref Dec (Red)</button>
+      <button class="result-btn" onclick="selectResult('referee',SA(2))" id="res-ref2">🔵 Ref Dec (Blue)</button>
+      <button class="result-btn" onclick="selectResult('dq',SA(1))" id="res-dq1">🔴 DQ Win (Red)</button>
+      <button class="result-btn" onclick="selectResult('dq',SA(2))" id="res-dq2">🔵 DQ Win (Blue)</button>
+      <button class="result-btn" onclick="selectResult('forfeit',SA(1))" id="res-for1">🔴 Forfeit (Red)</button>
+      <button class="result-btn" onclick="selectResult('forfeit',SA(2))" id="res-for2">🔵 Forfeit (Blue)</button>
+      <button class="result-btn" onclick="selectResult('stoppage',SA(1))" id="res-stp1">🔴 Stoppage (Red)</button>
+      <button class="result-btn" onclick="selectResult('stoppage',SA(2))" id="res-stp2">🔵 Stoppage (Blue)</button>
     </div>
     <div class="divider"></div>
     <button class="btn btn-accent btn-full btn-lg" onclick="submitBoutResult()">📤 Submit Bout Result → Option C Review</button>
@@ -289,7 +309,7 @@ kbd{background:var(--surface2);padding:1px 5px;border-radius:3px;color:#fff;font
   <div class="card">
     <div class="card-title">⌨️ Keyboard Shortcuts</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px;font-size:11px;font-family:monospace;line-height:2;">
-      <div style="color:#ff9999;font-weight:bold;">🔴 ATHLETE 1</div><div style="color:#99ccff;font-weight:bold;">🔵 ATHLETE 2</div>
+      <div style="color:#ff9999;font-weight:bold;">🔴 RED ANKLET</div><div style="color:#99ccff;font-weight:bold;">🔵 BLUE ANKLET</div>
       <div><kbd>1</kbd> +1</div><div><kbd>6</kbd> +1</div>
       <div><kbd>2</kbd> +2</div><div><kbd>7</kbd> +2</div>
       <div><kbd>3</kbd> +3</div><div><kbd>8</kbd> +3</div>
@@ -300,6 +320,7 @@ kbd{background:var(--surface2);padding:1px 5px;border-radius:3px;color:#fff;font
       <div><kbd>Space</kbd> Start/Stop</div><div><kbd>R</kbd> Reset</div>
       <div><kbd>Enter</kbd> Next Match</div><div><kbd>0</kbd> Reset Scores</div>
       <div><kbd>⌫</kbd> Undo</div><div><kbd>P</kbd> Submit</div>
+      <div><kbd>S</kbd> Swap red/blue</div><div><kbd>Z</kbd> / <kbd>X</kbd> Stall count R/B</div>
     </div>
   </div>
 </div>
@@ -308,12 +329,19 @@ kbd{background:var(--surface2);padding:1px 5px;border-radius:3px;color:#fff;font
 const SHEET_URL='https://script.google.com/macros/s/AKfycbwp2W4G2mYd5cC2e9xBgJ3S_q_3jypZiCpaxI0iF5_1f5XbdLKQQyO65OGZbBScXlddcw/exec';
 let matId=1,superAthleteMap={},affShort={};
 const OPEN_TEAM='Open Supermatch',OPEN_COLOR=['#AA0000','#00356B'];
-let state={mode:'mens',boutNum:'',matchNum:1,pts1:0,pts2:0,teamPts1:0,teamPts2:0,stalling1:0,stalling2:0,penalties1:0,penalties2:0,timerSeconds:300,timerRunning:false,name1:'—',school1:'—',color1:'#AA0000',name2:'—',school2:'—',color2:'#00356B'};
+let state={swap:false,stallSide:0,sponsorNonce:0,mode:'mens',boutNum:'',matchNum:1,pts1:0,pts2:0,teamPts1:0,teamPts2:0,stalling1:0,stalling2:0,penalties1:0,penalties2:0,timerSeconds:300,timerRunning:false,name1:'—',school1:'—',color1:'#AA0000',name2:'—',school2:'—',color2:'#00356B'};
 let timerInterval=null,undoStack=[],actionLog=[],matchResults=[],matchLog=[],selectedResult=null,selectedWinner=null,boutData=[],teams=[],rosters={},pendingAdvance=null,savedLineup=[];
+// Anklets: by default Team 1's athlete wears red. state.swap = true → Team 2's athlete wears red.
+// Athletes stay numbered by team (1 = Team 1) everywhere — points, results and team scores
+// never move; only which colour/side they're shown on changes.
+// SA(1) = the athlete wearing red, SA(2) = the athlete wearing blue.
+function SA(slot){return state.swap?(slot===1?2:1):slot;}
+function IC(a){return a===SA(1)?'🔴':'🔵';}
+function colorOf(a){return a===SA(1)?'red':'blue';}
 const fmtClock=s=>Math.floor(s/60)+':'+(s%60).toString().padStart(2,'0');
 const TP={submission:5,dq:5,forfeit:5,tech:4,stoppage:5,decision:3,referee:2};
 
-function setMat(id){matId=id;if(relayConnected&&relayWs&&relayWs.readyState===1)relayWs.send(JSON.stringify({type:'controller',mat:id}));[1,2,3,4].forEach(i=>document.getElementById('mat-btn-'+i).classList.toggle('active',i===id));if(tryRestoreFromLS(id)){document.getElementById('boutSelect').value=state.boutNum;document.getElementById('lineupGrid').style.display='none';document.getElementById('confirmLineupBtn').style.display='none';updateMatchResultsLog();buildMatchProgress();renderAll();if(state.timerRunning)startTimer();logAction('Switched to Mat '+id+' — resumed saved bout.');return;}resetMatchScores();matchResults=[];selectedResult=null;selectedWinner=null;savedLineup=[];state.boutNum='';state.name1='—';state.name2='—';state.school1='—';state.school2='—';document.getElementById('boutSelect').value='';document.getElementById('lineupGrid').style.display='none';document.getElementById('confirmLineupBtn').style.display='none';updateMatchResultsLog();buildMatchProgress();renderAll();pushLS();logAction('Switched to Mat '+id);}
+function setMat(id){matId=id;relayRestoredMat=null;lsRestored=null;dismissRecover();holdBroadcastUntil=Date.now()+2000;if(relayConnected&&relayWs&&relayWs.readyState===1){relayWs.send(JSON.stringify({type:'join',mat:id}));relayWs.send(JSON.stringify({type:'controller',mat:id}));}[1,2,3,4].forEach(i=>document.getElementById('mat-btn-'+i).classList.toggle('active',i===id));if(tryRestoreFromLS(id)){document.getElementById('boutSelect').value=state.boutNum;document.getElementById('lineupGrid').style.display='none';document.getElementById('confirmLineupBtn').style.display='none';updateMatchResultsLog();buildMatchProgress();renderAll();if(state.timerRunning)startTimer();logAction('Switched to Mat '+id+' — resumed saved bout.');return;}resetMatchScores();matchResults=[];selectedResult=null;selectedWinner=null;savedLineup=[];state.boutNum='';state.name1='—';state.name2='—';state.school1='—';state.school2='—';document.getElementById('boutSelect').value='';document.getElementById('lineupGrid').style.display='none';document.getElementById('confirmLineupBtn').style.display='none';updateMatchResultsLog();buildMatchProgress();renderAll();pushLS();logAction('Switched to Mat '+id);}
 // GET from the Apps Script. Throws on network/script errors so callers can retry
 // instead of silently working with an empty bracket.
 async function sheetGet(action,params={}){let url=SHEET_URL+'?action='+encodeURIComponent(action);Object.entries(params).forEach(([k,v])=>{url+='&'+encodeURIComponent(k)+'='+encodeURIComponent(v);});const res=await fetch(url,{redirect:'follow'});const text=await res.text();let data;try{data=JSON.parse(text);}catch(e){throw new Error('Sheet returned an unreadable reply for '+action);}if(data&&!Array.isArray(data)&&data.error)throw new Error(data.error);return data;}
@@ -323,27 +351,35 @@ async function sheetGet(action,params={}){let url=SHEET_URL+'?action='+encodeURI
 async function sheetPost(data){const res=await fetch(SHEET_URL,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data)});try{return JSON.parse(await res.text());}catch(e){return{unreadable:true};}}
 const isPlaceholderTeam=t=>{const s=(t==null?'':String(t)).trim();return !s||s==='TBD'||/^(?:[WL]|RR)-/.test(s);};
 const LS_RESTORE_WINDOW_MS = 12*60*60*1000; // 12 hours — covers overnight gaps, won't resurrect old events
+function logoOf(name){const t=(teams||[]).find(x=>x.name===name);return t&&t.logo?t.logo:'';}
 function shortOf(name){const t=(teams||[]).find(x=>x.name===name);return t&&t.short?t.short:(affShort[name]||'');}
-function pushLS(){localStorage.setItem('cjl_mat_'+matId,JSON.stringify({matId,...state,short1:shortOf(state.school1),short2:shortOf(state.school2),timerMs:timerMsNow(),timerRunning:state.timerRunning?'true':'false',matchResults,savedLineup,undoStack,matchLog,actionLog,lastUpdated:Date.now()}));}
+function pushLS(){localStorage.setItem('cjl_mat_'+matId,JSON.stringify({matId,...state,short1:shortOf(state.school1),short2:shortOf(state.school2),timerMs:timerMsNow(),timerEndsAtWall:timerInterval?timerEndsAt:0,stallEndsAtWall:state.stallSide?stallEndsAt:0,timerRunning:state.timerRunning?'true':'false',matchResults,savedLineup,undoStack,matchLog,actionLog,lastUpdated:Date.now()}));}
 function tryRestoreFromLS(id){
   let raw;try{raw=localStorage.getItem('cjl_mat_'+id);}catch(e){return false;}
   if(!raw)return false;
   let saved;try{saved=JSON.parse(raw);}catch(e){return false;}
   if(!saved||!saved.boutNum)return false;
+  // The relay already handed us this mat's live match (newer than this computer's copy).
+  if(relayRestoredMat===id&&state.boutNum)return false;
   if(Date.now()-(saved.lastUpdated||0)>LS_RESTORE_WINDOW_MS)return false;
   const mins=Math.round((Date.now()-saved.lastUpdated)/60000);
   const when=mins<1?'less than a minute ago':mins+' minute'+(mins===1?'':'s')+' ago';
   if(!confirm('Found a saved bout in progress on Mat '+id+':\n\n'+saved.boutNum+' — '+(saved.school1||'')+' vs '+(saved.school2||'')+'\nSaved '+when+'.\n\nResume this bout? (Cancel to start fresh.)'))return false;
   state=Object.assign(state,saved);
   state.timerRunning=saved.timerRunning==='true';
+  // The clock kept running while this page was closed: take off the time that passed.
+  timerMsLeft=null;
+  if(state.timerRunning&&saved.timerEndsAtWall){const left=Math.max(0,saved.timerEndsAtWall-Date.now());timerMsLeft=left;state.timerSeconds=Math.ceil(left/1000);if(left<=0)state.timerRunning=false;}
+  if(state.stallSide&&saved.stallEndsAtWall&&saved.stallEndsAtWall-Date.now()>-STALL_HOLD_MS){stallEndsAt=saved.stallEndsAtWall;clearInterval(stallTick);stallTick=setInterval(renderStallCount,100);}else state.stallSide=0;
   if(Array.isArray(saved.matchResults))matchResults=saved.matchResults;
   if(Array.isArray(saved.savedLineup))savedLineup=saved.savedLineup;
   if(Array.isArray(saved.undoStack))undoStack=saved.undoStack;
   if(Array.isArray(saved.matchLog))matchLog=saved.matchLog;
   if(Array.isArray(saved.actionLog)){actionLog=saved.actionLog;renderActionLog();}
+  lsRestored={mat:id,savedAt:saved.lastUpdated||0};
   return true;
 }
-async function init(){setStatus('connecting');try{await Promise.all([loadBracket(),loadTeams()]);setStatus('connected');populateBoutSelect();if(tryRestoreFromLS(matId)){document.getElementById('boutSelect').value=state.boutNum;document.getElementById('lineupGrid').style.display='none';document.getElementById('confirmLineupBtn').style.display='none';updateMatchResultsLog();if(state.timerRunning)startTimer();}buildMatchProgress();renderAll();broadcastBracket();setInterval(()=>syncToSheet(false),2000);}catch(e){console.error(e);setStatus('error');setTimeout(init,5000);}}
+async function init(){setStatus('connecting');try{await Promise.all([loadBracket(),loadTeams()]);setStatus('connected');populateBoutSelect();if(relayRestoredMat===matId&&state.boutNum){const sel=document.getElementById('boutSelect');if([...sel.options].some(o=>o.value===state.boutNum))sel.value=state.boutNum;}else if(tryRestoreFromLS(matId)){document.getElementById('boutSelect').value=state.boutNum;document.getElementById('lineupGrid').style.display='none';document.getElementById('confirmLineupBtn').style.display='none';updateMatchResultsLog();if(state.timerRunning)startTimer();}buildMatchProgress();renderAll();broadcastBracket();setInterval(()=>syncToSheet(false),2000);}catch(e){console.error(e);setStatus('error');setTimeout(init,5000);}}
 async function loadBracket(){const d=await sheetGet('getBracket');if(!Array.isArray(d))throw new Error('Bad bracket data');boutData=d;}
 async function reloadBracket(){const btn=document.getElementById('reloadBracketBtn');if(btn){btn.textContent='⏳ Refreshing...';btn.disabled=true;}try{await loadBracket();populateBoutSelect();broadcastBracket();logAction('🔄 Bracket refreshed');}catch(e){logAction('⚠️ Bracket refresh failed — check connection');}finally{if(btn){btn.textContent='🔄 Refresh Bracket';btn.disabled=false;}}}
 setInterval(()=>{if(!state.timerRunning)reloadBracket();}, 120000); // auto-refresh bracket every 2min, never mid-match
@@ -358,7 +394,7 @@ async function loadRoster(team,division){const key=team+'|'+division;if(!rosters
 // Apps Script's limits (was a write every 2 s per mat no matter what).
 async function syncToSheet(force=true){broadcastState();await syncToSheetRaw(force);}
 const sheetSync={inFlight:false,pending:false,sig:'',at:0};
-function sheetUpdates(){return{name1:state.name1,school1:state.school1,color1:state.color1,name2:state.name2,school2:state.school2,color2:state.color2,pts1:state.pts1,pts2:state.pts2,teamPts1:state.teamPts1,teamPts2:state.teamPts2,stalling1:state.stalling1,stalling2:state.stalling2,penalties1:state.penalties1,penalties2:state.penalties2,timerSeconds:state.timerSeconds,timerRunning:state.timerRunning?'true':'false',mode:state.mode,matchNum:state.matchNum,boutNum:state.boutNum,undoStack:JSON.stringify(undoStack.slice(-10))};}
+function sheetUpdates(){return{name1:state.name1,school1:state.school1,color1:state.color1,name2:state.name2,school2:state.school2,color2:state.color2,pts1:state.pts1,pts2:state.pts2,teamPts1:state.teamPts1,teamPts2:state.teamPts2,stalling1:state.stalling1,stalling2:state.stalling2,penalties1:state.penalties1,penalties2:state.penalties2,timerSeconds:state.timerSeconds,timerRunning:state.timerRunning?'true':'false',mode:state.mode,matchNum:state.matchNum,boutNum:state.boutNum,swap:state.swap?'true':'false',undoStack:JSON.stringify(undoStack.slice(-10))};}
 async function syncToSheetRaw(force=false){
   pushLS();
   const updates=sheetUpdates();
@@ -372,7 +408,7 @@ async function syncToSheetRaw(force=false){
   finally{sheetSync.inFlight=false;if(sheetSync.pending){sheetSync.pending=false;syncToSheetRaw(true);}}
 }
 function populateBoutSelect(){const sel=document.getElementById('boutSelect');sel.innerHTML='<option value="">— Select Bout —</option>';boutData.forEach(b=>{if(b.status==='Complete')return;const iM=!b.bout.startsWith('Bout W')&&!b.bout.startsWith('Super'),iW=b.bout.startsWith('Bout W'),iS=b.bout.startsWith('Super');if((state.mode==='mens'&&iM)||(state.mode==='womens'&&iW)||(state.mode==='supermatch'&&iS)){const o=document.createElement('option');o.value=b.bout;const waiting=!iS&&(isPlaceholderTeam(b.team1)||isPlaceholderTeam(b.team2));const note=String(b.notes||'');const tag=note.indexOf('Round Robin — Round ')===0?' · RR Round '+note.slice(20):note.indexOf('Round Robin Final')===0?' · Final':'';o.textContent=b.bout+' — '+(waiting?'waiting on earlier results':b.team1+' vs '+b.team2)+tag;o.disabled=waiting;sel.appendChild(o);}}); }
-function resetBoutState(){state.teamPts1=0;state.teamPts2=0;state.matchNum=1;state.name1='—';state.name2='—';matchResults=[];savedLineup=[];selectedResult=null;selectedWinner=null;document.querySelectorAll('.result-btn').forEach(btn=>btn.classList.remove('selected'));resetMatchScores();updateMatchResultsLog();buildMatchProgress();}
+function resetBoutState(){state.swap=false;state.teamPts1=0;state.teamPts2=0;state.matchNum=1;state.name1='—';state.name2='—';matchResults=[];savedLineup=[];selectedResult=null;selectedWinner=null;document.querySelectorAll('.result-btn').forEach(btn=>btn.classList.remove('selected'));resetMatchScores();updateMatchResultsLog();buildMatchProgress();}
 async function onBoutChange(){const bn=document.getElementById('boutSelect').value;if(!bn)return;const b=boutData.find(x=>x.bout===bn);if(!b)return;state.boutNum=bn;state.school1=b.team1;state.school2=b.team2;const t1=teams.find(t=>t.name===b.team1),t2=teams.find(t=>t.name===b.team2);if(t1)state.color1=t1.color;if(t2)state.color2=t2.color;resetBoutState();renderAll();syncToSheet();try{await buildLineupGrid(b.team1,b.team2);await prefillSeriesLineup(b);}catch(e){logAction('⚠️ Could not load rosters for '+bn+' — check connection and reselect the bout to retry.');}}
 // Two-team round robin ("series"): every athlete meets every opposing athlete
 // once, so dual k pairs Team 1's athlete m with Team 2's athlete (m+k-1),
@@ -396,10 +432,10 @@ function startTimer(){if(timerInterval)return;if(state.timerSeconds<=0)return;st
 function stopTimer(){if(timerInterval){timerMsLeft=Math.max(0,timerEndsAt-Date.now());state.timerSeconds=Math.ceil(timerMsLeft/1000);}clearInterval(timerInterval);timerInterval=null;state.timerRunning=false;broadcastState();document.getElementById('startStopBtn').textContent='▶ Start';document.getElementById('startStopBtn').className='btn btn-green btn-lg';renderTimer();pushLS();}
 function resetTimer(){stopTimer();state.timerSeconds=300;renderTimer();pushLS();logAction('Timer reset');}
 function adjustTimer(s){state.timerSeconds=Math.max(0,state.timerSeconds+s);timerMsLeft=null;if(timerInterval)timerEndsAt=Math.max(Date.now(),timerEndsAt+s*1000);renderTimer();pushLS();syncToSheet();logAction('Timer +'+s+'s');}
-function addPoints(a,pts,action){const prev=a===1?state.pts1:state.pts2;const logLen=matchLog.length;if(a===1)state.pts1+=pts;else state.pts2+=pts;pushUndo({type:'points',a,pts,action,prev,logLen});matchLog.push({athlete:a,label:action,pts:pts,clock:fmtClock(state.timerSeconds)});logAction((a===1?'🔴':'🔵')+' '+action+' +'+pts);renderScores();syncToSheet();}
+function addPoints(a,pts,action){const prev=a===1?state.pts1:state.pts2;const logLen=matchLog.length;if(a===1)state.pts1+=pts;else state.pts2+=pts;pushUndo({type:'points',a,pts,action,prev,logLen});matchLog.push({athlete:a,label:action,pts:pts,clock:fmtClock(state.timerSeconds)});logAction(IC(a)+' '+action+' +'+pts);renderScores();syncToSheet();}
 // Rulebook: 1st stalling call = warning, 2nd and 3rd = one point to the
 // OPPONENT, 4th = disqualification.
-function addStalling(a){const prev=a===1?state.stalling1:state.stalling2;if(prev>=4)return;const opp=a===1?2:1;const prevOppPts=opp===1?state.pts1:state.pts2;const logLen=matchLog.length;const ic=x=>x===1?'🔴':'🔵';const clock=fmtClock(state.timerSeconds);if(a===1)state.stalling1++;else state.stalling2++;const cur=a===1?state.stalling1:state.stalling2;matchLog.push({athlete:a,label:'Stalling '+cur+(cur===1?' (warning)':cur===4?' (DQ)':''),pts:0,clock});if(cur===2||cur===3){if(opp===1)state.pts1++;else state.pts2++;matchLog.push({athlete:opp,label:'Opp. Stalling',pts:1,clock});logAction(ic(a)+' Stalling '+cur+' → '+ic(opp)+' +1');}else if(cur===4)logAction(ic(a)+' Stalling 4 — DQ!');else logAction(ic(a)+' Stalling warning');pushUndo({type:'stalling',a,prev,opp,prevOppPts,logLen});renderStalling();renderScores();syncToSheet();}
+function addStalling(a){const prev=a===1?state.stalling1:state.stalling2;if(prev>=4)return;const opp=a===1?2:1;const prevOppPts=opp===1?state.pts1:state.pts2;const logLen=matchLog.length;const ic=IC;const clock=fmtClock(state.timerSeconds);if(a===1)state.stalling1++;else state.stalling2++;const cur=a===1?state.stalling1:state.stalling2;matchLog.push({athlete:a,label:'Stalling '+cur+(cur===1?' (warning)':cur===4?' (DQ)':''),pts:0,clock});if(cur===2||cur===3){if(opp===1)state.pts1++;else state.pts2++;matchLog.push({athlete:opp,label:'Opp. Stalling',pts:1,clock});logAction(ic(a)+' Stalling '+cur+' → '+ic(opp)+' +1');}else if(cur===4)logAction(ic(a)+' Stalling 4 — DQ!');else logAction(ic(a)+' Stalling warning');pushUndo({type:'stalling',a,prev,opp,prevOppPts,logLen});renderStalling();renderScores();syncToSheet();}
 function addOOBEvasion(a){
   const opponent = a===1?2:1;
   const prevPen = opponent===1?state.penalties1:state.penalties2;
@@ -408,21 +444,21 @@ function addOOBEvasion(a){
   const curPen = opponent===1?state.penalties1:state.penalties2;
   const prevPts = a===1?state.pts1:state.pts2;
   if (a===1) state.pts1+=2; else state.pts2+=2;
-  if (curPen===4) logAction((opponent===1?'🔴':'🔵')+' Penalty 4 — DQ! (OOB Evasion)');
-  else logAction((a===1?'🔴':'🔵')+' OOB Evasion +2, '+(opponent===1?'🔴':'🔵')+' penalty strike '+curPen);
+  if (curPen===4) logAction(IC(opponent)+' Penalty 4 — DQ! (OOB Evasion)');
+  else logAction(IC(a)+' OOB Evasion +2, '+IC(opponent)+' penalty strike '+curPen);
   const logLen = matchLog.length;
   matchLog.push({athlete:a,label:'OOB Evasion',pts:2,note:'penalty strike '+curPen+' to opponent',clock:fmtClock(state.timerSeconds)});
   pushUndo({type:'oobEvasion',a,opponent,prevPen,prevPts,logLen});
   renderScores();renderStalling();syncToSheet();
 }
-function addPenaltyStrike(a,withPoint){const st=withPoint?(a===1?2:1):a;const prev=st===1?state.penalties1:state.penalties2;if(prev>=4)return;if(st===1)state.penalties1++;else state.penalties2++;const cur=st===1?state.penalties1:state.penalties2;let prevPts=null;if(withPoint){prevPts=a===1?state.pts1:state.pts2;if(a===1)state.pts1++;else state.pts2++;}if(cur===4)logAction((st===1?'🔴':'🔵')+' Penalty 4 — DQ!');else if(withPoint)logAction((a===1?'🔴':'🔵')+' Penalty+pt, '+(st===1?'🔴':'🔵')+' strike '+cur);else logAction((st===1?'🔴':'🔵')+' Penalty strike '+cur);const logLen=matchLog.length;matchLog.push({athlete:withPoint?a:st,label:withPoint?'Penalty +Pt':'Penalty Strike '+cur,pts:withPoint?1:0,clock:fmtClock(state.timerSeconds)});pushUndo({type:'pen',a,st,withPoint,prev,prevPts,logLen});renderScores();renderStalling();syncToSheet();}
+function addPenaltyStrike(a,withPoint){const st=withPoint?(a===1?2:1):a;const prev=st===1?state.penalties1:state.penalties2;if(prev>=4)return;if(st===1)state.penalties1++;else state.penalties2++;const cur=st===1?state.penalties1:state.penalties2;let prevPts=null;if(withPoint){prevPts=a===1?state.pts1:state.pts2;if(a===1)state.pts1++;else state.pts2++;}if(cur===4)logAction(IC(st)+' Penalty 4 — DQ!');else if(withPoint)logAction(IC(a)+' Penalty+pt, '+IC(st)+' strike '+cur);else logAction(IC(st)+' Penalty strike '+cur);const logLen=matchLog.length;matchLog.push({athlete:withPoint?a:st,label:withPoint?'Penalty +Pt':'Penalty Strike '+cur,pts:withPoint?1:0,clock:fmtClock(state.timerSeconds)});pushUndo({type:'pen',a,st,withPoint,prev,prevPts,logLen});renderScores();renderStalling();syncToSheet();}
 function pushUndo(action){undoStack.push(action);if(undoStack.length>20)undoStack.shift();}
 function undo(){if(!undoStack.length)return;const ac=undoStack.pop();if(ac.type==='points'){if(ac.a===1)state.pts1=ac.prev;else state.pts2=ac.prev;logAction('↩ Undid: '+ac.action);}else if(ac.type==='stalling'){if(ac.a===1)state.stalling1=ac.prev;else state.stalling2=ac.prev;if(typeof ac.prevOppPts==='number'){if(ac.opp===1)state.pts1=ac.prevOppPts;else state.pts2=ac.prevOppPts;}logAction('↩ Undid: stalling');}else if(ac.type==='oobEvasion'){if(ac.a===1)state.pts1=ac.prevPts;else state.pts2=ac.prevPts;if(ac.opponent===1)state.penalties1=ac.prevPen;else state.penalties2=ac.prevPen;logAction('↩ Undid: OOB Evasion');}else if(ac.type==='pen'){if(ac.st===1)state.penalties1=ac.prev;else state.penalties2=ac.prev;if(ac.withPoint&&ac.prevPts!==null){if(ac.a===1)state.pts1=ac.prevPts;else state.pts2=ac.prevPts;}logAction('↩ Undid: penalty');}if(typeof ac.logLen==='number'&&matchLog.length>ac.logLen)matchLog.length=ac.logLen;renderScores();renderStalling();syncToSheet();}
 function undoLastMatch(){if(!matchResults.length)return;const last=matchResults.pop();state.teamPts1=last.prevT1;state.teamPts2=last.prevT2;state.matchNum=last.matchNum;state.pts1=last.pts1;state.pts2=last.pts2;state.stalling1=last.stalling1||0;state.stalling2=last.stalling2||0;state.penalties1=last.penalties1||0;state.penalties2=last.penalties2||0;stopTimer();state.timerSeconds=last.timerSeconds||0;timerMsLeft=null;matchLog=last.pointLog?last.pointLog.slice():[];selectedResult=null;selectedWinner=null;const lineupEntry=savedLineup[last.matchNum-1];if(lineupEntry){state.name1=lineupEntry.athlete1||'—';state.name2=lineupEntry.athlete2||'—';}document.querySelectorAll('.result-btn').forEach(b=>b.classList.remove('selected'));logAction('↩ Undid Match '+last.matchNum+' — scores restored, pick result and advance');updateMatchResultsLog();buildMatchProgress();renderAll();syncToSheet();}
 const RESULT_ID_MAP={submission:'sub',tech:'tech',decision:'dec',referee:'ref',dq:'dq',forfeit:'for',stoppage:'stp'};
-function selectResult(type,winner){selectedResult=type;selectedWinner=winner;document.querySelectorAll('.result-btn').forEach(b=>b.classList.remove('selected'));document.getElementById('res-'+(RESULT_ID_MAP[type]||type.substring(0,3))+winner)?.classList.add('selected');}
-function nextMatch(){if(!selectedResult){alert('Select a match result first.');return;}const tm=state.mode==='womens'?3:state.mode==='supermatch'?1:5;if(matchResults.length>=tm){alert('All '+tm+' matches are already scored for this bout. Submit Bout Result to advance the bracket, or Undo Last Match to fix a mistake.');return;}const wp=TP[selectedResult]||3,lp=selectedResult==='referee'?1:0;const pT1=state.teamPts1,pT2=state.teamPts2;if(selectedWinner===1){state.teamPts1+=wp;state.teamPts2+=lp;}else{state.teamPts2+=wp;state.teamPts1+=lp;}const wn=selectedWinner===1?state.name1:state.name2,ln=selectedWinner===1?state.name2:state.name1;matchResults.push({matchNum:state.matchNum,winner:wn,loser:ln,result:selectedResult,winnerSide:selectedWinner,pts1:state.pts1,pts2:state.pts2,stalling1:state.stalling1,stalling2:state.stalling2,penalties1:state.penalties1,penalties2:state.penalties2,timerSeconds:state.timerSeconds,teamPts1:state.teamPts1,teamPts2:state.teamPts2,prevT1:pT1,prevT2:pT2,pointLog:matchLog.slice()});logAction('Match '+state.matchNum+': '+wn+' wins by '+selectedResult);updateMatchResultsLog();if(state.matchNum<tm){state.matchNum++;const nextM=savedLineup[state.matchNum-1];if(nextM){state.name1=nextM.athlete1||'—';state.name2=nextM.athlete2||'—';}resetMatchScores();}else logAction('All matches done! Submit bout result.');selectedResult=null;selectedWinner=null;document.querySelectorAll('.result-btn').forEach(b=>b.classList.remove('selected'));buildMatchProgress();renderAll();syncToSheet();}
-function resetMatchScores(){state.pts1=0;state.pts2=0;state.stalling1=0;state.stalling2=0;state.penalties1=0;state.penalties2=0;state.timerSeconds=300;stopTimer();undoStack=[];matchLog=[];}
+function selectResult(type,winner){selectedResult=type;selectedWinner=winner;document.querySelectorAll('.result-btn').forEach(b=>b.classList.remove('selected'));document.getElementById('res-'+(RESULT_ID_MAP[type]||type.substring(0,3))+(winner===SA(1)?1:2))?.classList.add('selected');}
+function nextMatch(){if(!selectedResult){alert('Select a match result first.');return;}const tm=state.mode==='womens'?3:state.mode==='supermatch'?1:5;if(matchResults.length>=tm){alert('All '+tm+' matches are already scored for this bout. Submit Bout Result to advance the bracket, or Undo Last Match to fix a mistake.');return;}const wp=TP[selectedResult]||3,lp=selectedResult==='referee'?1:0;const pT1=state.teamPts1,pT2=state.teamPts2;if(selectedWinner===1){state.teamPts1+=wp;state.teamPts2+=lp;}else{state.teamPts2+=wp;state.teamPts1+=lp;}const wn=selectedWinner===1?state.name1:state.name2,ln=selectedWinner===1?state.name2:state.name1;matchResults.push({matchNum:state.matchNum,winner:wn,loser:ln,result:selectedResult,winnerSide:selectedWinner,winnerColor:colorOf(selectedWinner),pts1:state.pts1,pts2:state.pts2,stalling1:state.stalling1,stalling2:state.stalling2,penalties1:state.penalties1,penalties2:state.penalties2,timerSeconds:state.timerSeconds,teamPts1:state.teamPts1,teamPts2:state.teamPts2,prevT1:pT1,prevT2:pT2,pointLog:matchLog.slice()});logAction('Match '+state.matchNum+': '+wn+' wins by '+selectedResult);updateMatchResultsLog();if(state.matchNum<tm){state.matchNum++;const nextM=savedLineup[state.matchNum-1];if(nextM){state.name1=nextM.athlete1||'—';state.name2=nextM.athlete2||'—';}resetMatchScores();}else logAction('All matches done! Submit bout result.');selectedResult=null;selectedWinner=null;document.querySelectorAll('.result-btn').forEach(b=>b.classList.remove('selected'));buildMatchProgress();renderAll();syncToSheet();}
+function resetMatchScores(){if(state.stallSide)cancelStallCount(false);state.pts1=0;state.pts2=0;state.stalling1=0;state.stalling2=0;state.penalties1=0;state.penalties2=0;state.timerSeconds=300;stopTimer();undoStack=[];matchLog=[];}
 function updateMatchResultsLog(){const log=document.getElementById('matchResultsLog'),btn=document.getElementById('undoMatchBtn');btn.style.display=matchResults.length>0?'inline-block':'none';if(!matchResults.length){log.innerHTML='<span style="color:var(--text-dim);">No matches completed yet</span>';return;}log.innerHTML=matchResults.map(r=>`<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:11px;"><span style="color:var(--text-dim);">M${r.matchNum}</span> <strong>${r.winner}</strong> <span style="color:var(--text-dim);">def.</span> <strong>${r.loser}</strong> <span class="tag tag-green">${r.result}</span> <span style="color:var(--text-dim);margin-left:6px;">${r.teamPts1}–${r.teamPts2}</span></div>`).join('');}
 // Rulebook tiebreakers for a tied dual, in order: total submission wins,
 // total technical points scored (fewest conceded is the same comparison for
@@ -446,17 +482,31 @@ async function confirmAdvance(){if(!pendingAdvance||advancing)return;advancing=t
   if(!ok){closeConfirm();logAction('⚠️ '+pa.boutNum+' NOT saved'+(lastErr?' ('+lastErr+')':''));alert('⚠️ Could not save '+pa.boutNum+' to the Sheet'+(lastErr?' ('+lastErr+')':'')+'.\n\nNothing was lost — the bout is still on this screen. Check the connection and press Submit again.');return;}
   document.getElementById('confirmOverlay').classList.remove('show');logAction('✅ Bout '+state.boutNum+' submitted.');pendingAdvance=null;state.boutNum='';state.school1='—';state.school2='—';document.getElementById('boutSelect').value='';resetBoutState();renderAll();syncToSheet();try{await loadBracket();populateBoutSelect();broadcastBracket();}catch(e){logAction('⚠️ Saved, but the bracket list could not refresh — press 🔄 Refresh Bracket.');}}
 function setMode(mode){state.mode=mode;['mens','womens','supermatch'].forEach(m=>document.getElementById('tab-'+m).classList.toggle('active',m===mode));document.getElementById('boutSelect').innerHTML='<option value="">— Select Bout —</option>';state.boutNum='';state.school1='—';state.school2='—';document.getElementById('lineupGrid').style.display='none';document.getElementById('confirmLineupBtn').style.display='none';resetBoutState();populateBoutSelect();renderAll();syncToSheet();}
-function buildMatchProgress(){const tm=state.mode==='womens'?3:state.mode==='supermatch'?1:5,c=document.getElementById('matchProgress');c.innerHTML='';for(let i=1;i<=tm;i++){const p=document.createElement('div');p.className='match-pip';const r=matchResults.find(x=>x.matchNum===i);if(r)p.classList.add(r.winnerSide===1?'done-red':'done-blue');else if(i===state.matchNum)p.classList.add('current');c.appendChild(p);}const done=matchResults.length>=tm;const nb=document.getElementById('nextMatchBtn');if(nb)nb.disabled=done;document.querySelectorAll('.result-btn').forEach(b=>b.disabled=done);}
+function buildMatchProgress(){const tm=state.mode==='womens'?3:state.mode==='supermatch'?1:5,c=document.getElementById('matchProgress');c.innerHTML='';for(let i=1;i<=tm;i++){const p=document.createElement('div');p.className='match-pip';const r=matchResults.find(x=>x.matchNum===i);if(r)p.classList.add((r.winnerColor||(r.winnerSide===1?'red':'blue'))==='red'?'done-red':'done-blue');else if(i===state.matchNum)p.classList.add('current');c.appendChild(p);}const done=matchResults.length>=tm;const nb=document.getElementById('nextMatchBtn');if(nb)nb.disabled=done;document.querySelectorAll('.result-btn').forEach(b=>b.disabled=done);}
 function renderActionLog(){document.getElementById('undoLog').innerHTML=actionLog.map(a=>`<div class="undo-entry"><span style="color:var(--text-dim);">${a.time}</span> ${a.msg}</div>`).join('');document.getElementById('lastAction').textContent=actionLog[0]?.msg||'—';}
 function logAction(msg){actionLog.unshift({time:new Date().toLocaleTimeString(),msg});if(actionLog.length>30)actionLog.pop();renderActionLog();}
 function setStatus(s){const d=document.getElementById('statusDot'),t=document.getElementById('statusText');if(s==='connected'){d.className='status-dot connected';t.textContent='Mat '+matId+' — Connected';}else if(s==='error'){d.className='status-dot error';t.textContent='Connection Error';}else{d.className='status-dot';t.textContent='Connecting...';}}
-function renderAll(){renderTimer();renderScores();renderStalling();renderTeamScores();renderAthletes();}
+// ── 10-second stall count ─────────────────────────────────────────────────────
+// Only a visual aid for the referee: every matside screen shows a 10 s count on
+// that athlete. The referee still decides; the operator then taps Stalling (or
+// "Action — clear" as soon as there's action). Clears itself 3 s after hitting 0.
+const STALL_COUNT_MS=10000,STALL_HOLD_MS=3000;let stallEndsAt=0,stallTick=null;
+function stallMsLeft(){return state.stallSide?Math.max(0,stallEndsAt-Date.now()):0;}
+function startStallCount(slot){const a=SA(slot);state.stallSide=a;stallEndsAt=Date.now()+STALL_COUNT_MS;clearInterval(stallTick);stallTick=setInterval(renderStallCount,100);renderStallCount();logAction(IC(a)+' 10s stall count started');broadcastState();pushLS();}
+function cancelStallCount(byOperator){const was=state.stallSide;state.stallSide=0;stallEndsAt=0;clearInterval(stallTick);stallTick=null;renderStallCount();if(byOperator&&was)logAction(IC(was)+' Stall count cleared (action)');broadcastState();pushLS();}
+function renderStallCount(){const box=document.getElementById('stallCount');if(!box)return;if(!state.stallSide){box.classList.remove('show');return;}const left=stallEndsAt-Date.now();if(left<=-STALL_HOLD_MS){cancelStallCount(false);return;}box.classList.add('show');const n=Math.max(0,Math.ceil(left/1000));const el=document.getElementById('stallNum');el.textContent=n>0?n:'0';el.classList.toggle('done',n<=0);const who=state.stallSide===1?state.name1:state.name2;document.getElementById('stallLbl').textContent=(n>0?'Stall count on ':'10 seconds up — referee\'s call: ')+(colorOf(state.stallSide)==='red'?'🔴 Red':'🔵 Blue')+(who&&who!=='—'?' ('+who+')':'');}
+// ── Sponsor banner on the athlete TVs ─────────────────────────────────────────
+function showSponsors(){state.sponsorNonce=(state.sponsorNonce||0)+1;broadcastState();logAction('📣 Sponsor banner sent to Mat '+matId+' athlete TVs');}
+function renderAll(){renderTimer();renderScores();renderStalling();renderTeamScores();renderAthletes();renderStallCount();}
 function renderTimer(){const m=Math.floor(state.timerSeconds/60),s=state.timerSeconds%60,el=document.getElementById('timerDisplay');el.textContent=m+':'+s.toString().padStart(2,'0');el.className='timer-display'+(state.timerSeconds<=10?' danger':'');}
-function renderScores(){document.getElementById('scoreBox1').textContent=state.pts1;document.getElementById('scoreBox2').textContent=state.pts2;}
-function renderStalling(){[1,2].forEach(a=>{const sc=a===1?state.stalling1:state.stalling2,sd=document.getElementById('stallDots'+a).children;for(let i=0;i<4;i++){sd[i].className='stall-dot';if(i<sc)sd[i].classList.add(sc===4&&i===3?'dq':'active');}const pc=a===1?state.penalties1:state.penalties2,pd=document.getElementById('penDots'+a)?.children;if(pd)for(let i=0;i<4;i++){pd[i].className='stall-dot';if(i<pc)pd[i].classList.add(pc===4&&i===3?'dq':'active');}});}
+function renderScores(){const P=a=>a===1?state.pts1:state.pts2;document.getElementById('scoreBox1').textContent=P(SA(1));document.getElementById('scoreBox2').textContent=P(SA(2));}
+function renderStalling(){[1,2].forEach(slot=>{const a=SA(slot);const sc=a===1?state.stalling1:state.stalling2,sd=document.getElementById('stallDots'+slot).children;for(let i=0;i<4;i++){sd[i].className='stall-dot';if(i<sc)sd[i].classList.add(sc===4&&i===3?'dq':'active');}const pc=a===1?state.penalties1:state.penalties2,pd=document.getElementById('penDots'+slot)?.children;if(pd)for(let i=0;i<4;i++){pd[i].className='stall-dot';if(i<pc)pd[i].classList.add(pc===4&&i===3?'dq':'active');}});}
 function renderTeamScores(){document.getElementById('teamScoreName1').textContent=state.school1;document.getElementById('teamScoreName2').textContent=state.school2;document.getElementById('teamScorePts1').textContent=state.teamPts1;document.getElementById('teamScorePts2').textContent=state.teamPts2;const h=hex=>{if(!hex||!hex.startsWith('#'))return'rgba(128,128,128,';const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`rgba(${r},${g},${b},`;};document.getElementById('teamCard1').style.background=h(state.color1)+'0.15)';document.getElementById('teamCard1').style.borderColor=h(state.color1)+'0.5)';document.getElementById('teamCard2').style.background=h(state.color2)+'0.15)';document.getElementById('teamCard2').style.borderColor=h(state.color2)+'0.5)';}
-function renderAthletes(){document.getElementById('dispName1').textContent=state.name1||'—';document.getElementById('dispName2').textContent=state.name2||'—';document.getElementById('dispSchool1').textContent=state.school1||'—';document.getElementById('dispSchool2').textContent=state.school2||'—';}
-const SHORTCUTS={' ':()=>toggleTimer(),'r':()=>resetTimer(),'Enter':()=>nextMatch(),'0':()=>{if(!confirm('Reset this match\'s points, stalling, penalties and clock?'))return;resetMatchScores();renderAll();syncToSheet();logAction('Scores reset');},'1':()=>addPoints(1,1,'Score'),'2':()=>addPoints(1,2,'Score'),'3':()=>addPoints(1,3,'Score'),'4':()=>addPoints(1,4,'Score'),'6':()=>addPoints(2,1,'Score'),'7':()=>addPoints(2,2,'Score'),'8':()=>addPoints(2,3,'Score'),'9':()=>addPoints(2,4,'Score'),'f':()=>addStalling(1),'g':()=>addPenaltyStrike(1,false),'h':()=>addStalling(2),'n':()=>addPenaltyStrike(2,false),'Backspace':()=>undo(),'p':()=>submitBoutResult()};
+function renderAthletes(){const N=a=>(a===1?state.name1:state.name2)||'—',S=a=>(a===1?state.school1:state.school2)||'—';const r=SA(1),b=SA(2);document.getElementById('dispName1').textContent=N(r);document.getElementById('dispName2').textContent=N(b);document.getElementById('dispSchool1').textContent=S(r);document.getElementById('dispSchool2').textContent=S(b);const nm=a=>{const n=N(a);return n&&n!=='—'?' — '+n:'';};document.getElementById('scoreLblRed').textContent='🔴 Red'+nm(r);document.getElementById('scoreLblBlue').textContent='🔵 Blue'+nm(b);document.getElementById('swapBtn').classList.toggle('btn-orange',!!state.swap);document.getElementById('swapBtn').classList.toggle('btn-grey',!state.swap);document.getElementById('swapBtn').textContent=state.swap?'⇄ Swapped — Team 2 in red':'⇄ Swap red / blue';renderResultLabels();}
+// Result buttons are laid out by anklet (left = red); each one names its athlete's team.
+function renderResultLabels(){document.querySelectorAll('.result-btn').forEach(b=>{if(!b.dataset.base)b.dataset.base=b.textContent.replace(/^\S+\s/,'').replace(/\s*\((Red|Blue)\)\s*$/,'');const slot=b.id.slice(-1)==='1'?1:2;b.textContent=(slot===1?'🔴 ':'🔵 ')+b.dataset.base+' ('+(slot===1?'Red':'Blue')+')';});}
+function toggleSwap(){state.swap=!state.swap;if(state.stallSide)cancelStallCount(false);selectedResult=null;selectedWinner=null;document.querySelectorAll('.result-btn').forEach(b=>b.classList.remove('selected'));logAction(state.swap?'⇄ Anklets swapped — '+(state.name2&&state.name2!=='—'?state.name2:'Team 2')+' in red':'⇄ Anklets back — '+(state.name1&&state.name1!=='—'?state.name1:'Team 1')+' in red');renderAll();syncToSheet();}
+const SHORTCUTS={' ':()=>toggleTimer(),'r':()=>resetTimer(),'Enter':()=>nextMatch(),'0':()=>{if(!confirm('Reset this match\'s points, stalling, penalties and clock?'))return;resetMatchScores();renderAll();syncToSheet();logAction('Scores reset');},'1':()=>addPoints(SA(1),1,'Score'),'2':()=>addPoints(SA(1),2,'Score'),'3':()=>addPoints(SA(1),3,'Score'),'4':()=>addPoints(SA(1),4,'Score'),'6':()=>addPoints(SA(2),1,'Score'),'7':()=>addPoints(SA(2),2,'Score'),'8':()=>addPoints(SA(2),3,'Score'),'9':()=>addPoints(SA(2),4,'Score'),'f':()=>addStalling(SA(1)),'g':()=>addPenaltyStrike(SA(1),false),'h':()=>addStalling(SA(2)),'n':()=>addPenaltyStrike(SA(2),false),'s':()=>toggleSwap(),'z':()=>startStallCount(1),'x':()=>startStallCount(2),'Backspace':()=>undo(),'p':()=>submitBoutResult()};
 document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;if(document.getElementById('confirmOverlay').classList.contains('show')){if(e.key==='Escape')closeConfirm();return;}const h=SHORTCUTS[e.key];if(h){e.preventDefault();h();}});
 
 // ── WebSocket relay (primary fast channel) ───────────────────────────────────
@@ -476,6 +526,7 @@ function connectRelay() {
     relayWs = new WebSocket(RELAY_URL);
     relayWs.onopen = () => {
       relayConnected = true;
+      holdBroadcastUntil = state.boutNum ? 0 : Date.now() + 2000;
       relayWs.send(JSON.stringify({ type: 'join', mat: matId }));
       relayWs.send(JSON.stringify({ type: 'controller', mat: matId }));   // the public page shows only mats being run
       setRelayStatus(true);
@@ -485,38 +536,21 @@ function connectRelay() {
     try { data = JSON.parse(e.data); } catch { return; }
     if (data.type === 'joined') { console.log("Subscribed channel verified: ", data.channel); }
     
-    // ==========================================
-    // DISASTER RECOVERY STATE RESTORATION ADDITION
-    // ==========================================
-    if (data.type === 'sync_state' && data.state) {
-      const wasRunning = state.timerRunning;
-
-      // Re-map the master variables to match the cached backup
-      state = Object.assign(state, data.state);
-
-      // Restore match-by-match history and the confirmed lineup too —
-      // without these, a reconnect mid-bout "forgets" which matches were
-      // already scored (and how), letting the operator re-score past the
-      // bout's true match count and inflate the team total.
-      if (Array.isArray(data.state.matchResults)) matchResults = data.state.matchResults;
-      if (Array.isArray(data.state.savedLineup)) savedLineup = data.state.savedLineup;
-      if (Array.isArray(data.state.matchLog)) matchLog = data.state.matchLog;
-
-      // Restore the current match's undo history and the action log too,
-      // so Undo Last Action still works for points scored before the crash,
-      // and the operator isn't staring at a blank Action Log after reconnecting.
-      if (Array.isArray(data.state.undoStack)) undoStack = data.state.undoStack;
-      if (Array.isArray(data.state.actionLog)) { actionLog = data.state.actionLog; renderActionLog(); }
-
-      // Redraw everything natively
-      renderAll();
-      updateMatchResultsLog();
-      buildMatchProgress();
-
-      // If the timer is actively ticking on the other computer, start the local loop
-      if (state.timerRunning && !wasRunning) {
-        startTimer();
-      }
+    // ── Crash recovery ───────────────────────────────────────────────────────
+    // On joining a mat, the relay hands back that mat's live match — with the
+    // clock already corrected for the time that passed. Used when this page is
+    // (re)opened on any computer. A panel that's already running a bout keeps
+    // its own copy (it's newer) and just re-sends it.
+    if (data.type === 'sync_state') {
+      const st = data.state;
+      if (data.requested && !st) { logAction('⛑ Nothing to recover for Mat ' + matId + ' — the relay has no live match for it.'); return; }
+      if (!st || String(st.mat) !== String(matId)) return;
+      holdBroadcastUntil = 0;
+      const relayAt = Date.now() - (data.ageMs || 0);
+      const localIsOlderLS = lsRestored && lsRestored.mat === matId && relayAt > lsRestored.savedAt + 1000;
+      if (state.boutNum && !localIsOlderLS && !data.requested) { broadcastState(); return; }
+      lsRestored = null;
+      applyRecoveredState(st, data);
     }
     // ==========================================
   };
@@ -538,6 +572,58 @@ function connectRelay() {
   }
 }
 
+let holdBroadcastUntil = 0, relayRestoredMat = null, lsRestored = null, recoveredBackup = null;
+function applyRecoveredState(st, info) {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  recoveredBackup = null;
+  const keep = ['mode','boutNum','matchNum','pts1','pts2','teamPts1','teamPts2','stalling1','stalling2','penalties1','penalties2',
+    'name1','school1','color1','name2','school2','color2','swap','sponsorNonce'];
+  keep.forEach(k => { if (st[k] !== undefined) state[k] = st[k]; });
+  state.swap = st.swap === true || st.swap === 'true';
+  if (Array.isArray(st.matchResults)) matchResults = st.matchResults;
+  if (Array.isArray(st.savedLineup)) savedLineup = st.savedLineup;
+  if (Array.isArray(st.matchLog)) matchLog = st.matchLog;
+  if (Array.isArray(st.undoStack)) undoStack = st.undoStack;
+  if (Array.isArray(st.actionLog)) { actionLog = st.actionLog; renderActionLog(); }
+  // Clock: the relay sends the time actually left right now.
+  const ms = Number(st.timerMs);
+  timerMsLeft = isFinite(ms) ? Math.max(0, ms) : null;
+  state.timerSeconds = timerMsLeft !== null ? Math.ceil(timerMsLeft / 1000) : (parseInt(st.timerSeconds) || 0);
+  const running = (st.timerRunning === true || st.timerRunning === 'true') && state.timerSeconds > 0;
+  state.timerRunning = false;
+  // Stall count in progress
+  clearInterval(stallTick); stallTick = null; state.stallSide = 0;
+  if (st.stallSide && isFinite(Number(st.stallMs))) { state.stallSide = Number(st.stallSide); stallEndsAt = Date.now() + Number(st.stallMs); stallTick = setInterval(renderStallCount, 100); }
+  // Bout picker + division tabs (without resetting anything)
+  ['mens','womens','supermatch'].forEach(m => document.getElementById('tab-' + m).classList.toggle('active', m === state.mode));
+  populateBoutSelect();
+  const sel = document.getElementById('boutSelect');
+  if (state.boutNum && ![...sel.options].some(o => o.value === state.boutNum)) { const o = document.createElement('option'); o.value = state.boutNum; o.textContent = state.boutNum + ' — ' + state.school1 + ' vs ' + state.school2; sel.appendChild(o); }
+  sel.value = state.boutNum || '';
+  document.getElementById('lineupGrid').style.display = 'none';
+  document.getElementById('confirmLineupBtn').style.display = 'none';
+  relayRestoredMat = matId;
+  updateMatchResultsLog(); buildMatchProgress(); renderAll();
+  if (running) startTimer(); else { stopTimer(); }
+  pushLS(); broadcastState();
+  const live = running || matchResults.length || state.pts1 || state.pts2 || state.timerSeconds < 300;
+  if (state.boutNum && live) {
+    document.getElementById('recoverText').textContent = '⛑ Picked up Mat ' + matId + '\'s live match: ' + state.boutNum + ', match ' + state.matchNum +
+      ', clock ' + fmtClock(state.timerSeconds) + (running ? ' (still running)' : ' (stopped)') + ', ' + matchResults.length + ' match' + (matchResults.length === 1 ? '' : 'es') + ' already scored.';
+    document.getElementById('recoverBar').classList.add('show');
+    logAction('⛑ Recovered live match from relay — ' + state.boutNum + ', clock ' + fmtClock(state.timerSeconds));
+  }
+}
+function dismissRecover() { document.getElementById('recoverBar').classList.remove('show'); }
+function discardRecovered() {
+  if (!confirm('Clear this mat and start fresh? The recovered match (scores, clock and results so far) will be removed from this mat\'s screens.')) return;
+  dismissRecover();
+  resetMatchScores(); matchResults = []; selectedResult = null; selectedWinner = null; savedLineup = [];
+  state.boutNum = ''; state.name1 = '—'; state.name2 = '—'; state.school1 = '—'; state.school2 = '—'; state.teamPts1 = 0; state.teamPts2 = 0; state.matchNum = 1; state.swap = false;
+  document.getElementById('boutSelect').value = '';
+  updateMatchResultsLog(); buildMatchProgress(); renderAll(); syncToSheet(); logAction('Started fresh on Mat ' + matId);
+}
+
 function setRelayStatus(connected) {
   const d = document.getElementById('relayDot'), t = document.getElementById('relayText');
   if (connected) {
@@ -551,10 +637,14 @@ function setRelayStatus(connected) {
 
 function broadcastState() {
   if (!relayConnected || !relayWs || relayWs.readyState !== 1) return;
+  // Just joined a mat: wait (up to 2 s) for the relay's copy before sending ours,
+  // so a fresh page can't blank a match that's live on that mat.
+  if (Date.now() < holdBroadcastUntil) return;
   const msg = {
     type: 'state', mat: matId,
-    name1:state.name1, school1:state.school1, color1:state.color1, short1:shortOf(state.school1),
-    name2:state.name2, school2:state.school2, color2:state.color2, short2:shortOf(state.school2),
+    name1:state.name1, school1:state.school1, color1:state.color1, short1:shortOf(state.school1), logo1:logoOf(state.school1),
+    name2:state.name2, school2:state.school2, color2:state.color2, short2:shortOf(state.school2), logo2:logoOf(state.school2),
+    swap:!!state.swap, stallSide:state.stallSide||0, stallMs:stallMsLeft(), sponsorNonce:state.sponsorNonce||0,
     pts1:state.pts1, pts2:state.pts2,
     teamPts1:state.teamPts1, teamPts2:state.teamPts2,
     stalling1:state.stalling1, stalling2:state.stalling2,
