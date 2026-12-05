@@ -383,10 +383,13 @@ function tryRestoreFromLS(id){
   lsRestored={mat:id,savedAt:saved.lastUpdated||0};
   return true;
 }
-async function init(){setStatus('connecting');try{await Promise.all([loadBracket(),loadTeams()]);setStatus('connected');populateBoutSelect();if(relayRestoredMat===matId&&state.boutNum){const sel=document.getElementById('boutSelect');if([...sel.options].some(o=>o.value===state.boutNum))sel.value=state.boutNum;}else if(tryRestoreFromLS(matId)){document.getElementById('boutSelect').value=state.boutNum;document.getElementById('lineupGrid').style.display='none';document.getElementById('confirmLineupBtn').style.display='none';updateMatchResultsLog();if(state.timerRunning)startTimer();}buildMatchProgress();renderAll();broadcastBracket();setInterval(()=>syncToSheet(false),2000);}catch(e){console.error(e);setStatus('error');setTimeout(init,5000);}}
+async function init(){setStatus('connecting');try{await Promise.all([loadBracket(),loadTeams()]);setStatus('connected');populateBoutSelect();if(relayRestoredMat===matId&&state.boutNum){const sel=document.getElementById('boutSelect');if([...sel.options].some(o=>o.value===state.boutNum))sel.value=state.boutNum;}else if(tryRestoreFromLS(matId)){document.getElementById('boutSelect').value=state.boutNum;document.getElementById('lineupGrid').style.display='none';document.getElementById('confirmLineupBtn').style.display='none';updateMatchResultsLog();if(state.timerRunning)startTimer();}buildMatchProgress();renderAll();broadcastBracket();loadRosterList();setInterval(()=>syncToSheet(false),2000);}catch(e){console.error(e);setStatus('error');setTimeout(init,5000);}}
 async function loadBracket(){const d=await sheetGet('getBracket');if(!Array.isArray(d))throw new Error('Bad bracket data');boutData=d;}
-async function reloadBracket(){const btn=document.getElementById('reloadBracketBtn');if(btn){btn.textContent='⏳ Refreshing...';btn.disabled=true;}try{await Promise.all([loadBracket(),loadTeams().catch(()=>{})]);populateBoutSelect();broadcastBracket();broadcastState();logAction('🔄 Bracket and teams refreshed');}catch(e){logAction('⚠️ Bracket refresh failed — check connection');}finally{if(btn){btn.textContent='🔄 Refresh Bracket';btn.disabled=false;}}}
+async function reloadBracket(){const btn=document.getElementById('reloadBracketBtn');if(btn){btn.textContent='⏳ Refreshing...';btn.disabled=true;}try{await Promise.all([loadBracket(),loadTeams().catch(()=>{})]);populateBoutSelect();broadcastBracket();broadcastState();loadRosterList();logAction('🔄 Bracket and teams refreshed');}catch(e){logAction('⚠️ Bracket refresh failed — check connection');}finally{if(btn){btn.textContent='🔄 Refresh Bracket';btn.disabled=false;}}}
 setInterval(()=>{if(!state.timerRunning)reloadBracket();}, 120000); // auto-refresh bracket every 2min, never mid-match
+// Public roster list for the live status page (sent on with the bracket).
+let rosterList=null;
+async function loadRosterList(){try{const d=await sheetGet('getAllRosters');if(Array.isArray(d)){rosterList=d;broadcastRosters();}}catch(e){}}
 async function loadTeams(){const d=await sheetGet('getTeams');if(!Array.isArray(d))throw new Error('Bad team data');teams=d;}
 async function loadRoster(team,division){const key=team+'|'+division;if(!rosters[key]){const d=await sheetGet('getRosters',{team,division});if(!Array.isArray(d))throw new Error('Bad roster data');rosters[key]=d;}return rosters[key];}
 // Live state always goes to the relay. The Sheet copy is only a backup for
@@ -661,6 +664,11 @@ function broadcastState() {
     undoStack:undoStack, actionLog:actionLog
   };
   relayWs.send(JSON.stringify(msg));
+}
+
+function broadcastRosters() {
+  if (!rosterList || !relayConnected || !relayWs || relayWs.readyState !== 1) return;
+  relayWs.send(JSON.stringify({ type: 'rosters', channel: 'bracket', data: rosterList }));
 }
 
 function broadcastBracket() {
